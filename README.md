@@ -12,8 +12,8 @@ când este testat pe perioadele următoare, cum se detectează deriva și cum se
 |---|---|---|---|
 | 1 | Împărțire temporală a datelor (nu aleatoare) | antrenare pe primele N ferestre, test pe fiecare fereastră ulterioară; comparație cu `train_test_split` aleator | `01_f1_static.png` |
 | 2 | Curba F1 pe ferestre de timp | F1, precision, recall pe fiecare lună + metrica **AUT** (Pendlebury et al.) | `01_f1_static.png` |
-| 3 | Detectori de drift | **testul KS** pe fiecare caracteristică (fără etichete); **ADWIN**, **Page-Hinkley** pe erori și **KSWIN** pe scorul de atac (`river`) | `02_ks_heatmap.png`, `03_detectori_flux.png` |
-| 4 | Reantrenare declanșată de drift vs model static | simulare prequential: static / reantrenare la drift (KS sau ADWIN) / reantrenare periodică | `04_static_vs_drift.png` |
+| 3 | Detectori de drift | **testul KS** pe fiecare caracteristică (fără etichete); **ADWIN**, **Page-Hinkley** pe rata zilnică a erorilor și **KSWIN** pe scorul zilnic de atac (`river`) | `02_ks_heatmap.png`, `03_detectori_flux.png` |
+| 4 | Reantrenare declanșată de drift vs model static | simulare prequential cu 6 reguli: static, KS, ADWIN, KS+ADWIN, KS sau ADWIN, periodică; comparație cost (reantrenări) vs AUT | `04_static_vs_drift.png`, `05_cost_vs_performanta.png` |
 
 ## Date
 
@@ -43,29 +43,43 @@ cd ~/p29-drift-ids && jupyter lab
 ### În Google Colab
 1. Încarcă `P29_Deriva_datelor_IDS.ipynb` în Colab.
 2. **Runtime → Run all**. Cu `MODE = "kyoto"` și `DOWNLOAD = True` (implicit), notebook-ul descarcă singur
-   cele 12 arhive lunare pentru `KYOTO_YEAR = 2008` (~1 GB) de pe
+   36 de arhive lunare (ianuarie, aprilie, iulie, octombrie din fiecare an 2007–2015) de pe
    `http://www.takakura.com/Kyoto_data/new_data201704/<an>/<an><luna>.zip`.
 3. Pentru un test rapid fără descărcare: `MODE = "demo"`.
 
 ### Parametri principali
 | Parametru | Implicit | Rol |
 |---|---|---|
-| `WINDOW` | `"M"` | fereastra de timp (lună / săptămână) |
-| `TRAIN_WINDOWS` | 3 | câte ferestre de la început sunt de antrenare |
-| `KYOTO_YEAR`, `KYOTO_MONTHS` | 2008, 1–12 | ce perioadă se descarcă |
-| `SAMPLE_PER_DAY` | 2000 | eșantion de conexiuni pe zi (memorie) |
-| `KS_ALPHA`, `KS_MIN_STAT`, `KS_FRACTION` | 0.01, 0.1, 0.3 | regula de drift KS |
-| `RETRAIN_LAST_K` | 2 | pe câte ferestre recente se reantrenează |
+| `WINDOW` | `"Q"` | fereastra de timp (trimestru / lună / an) |
+| `TRAIN_WINDOWS` | 4 | câte ferestre de la început sunt de antrenare (anul 2007) |
+| `KYOTO_PERIODS` | 2007–2015, lunile 1/4/7/10 | ce luni se descarcă |
+| `SAMPLE_PER_DAY`, `DAY_STEP` | 2000, 3 | eșantion de conexiuni pe zi (memorie) |
+| `KS_ALPHA`, `KS_MIN_STAT`, `KS_FRACTION` | 0.01, 0.3, 0.3 | regula de drift KS (prag pe mărimea efectului) |
+| `ADWIN_DELTA` | 0.05 | sensibilitatea ADWIN pe rata zilnică a erorilor |
+| `TRIGGER` | `ks_and_adwin` | regula de reantrenare afișată în figura 4 |
+| `RETRAIN_LAST_K` | 4 | pe câte ferestre recente se reantrenează |
 
 Rezultatele (figuri + `rezumat.csv`) se salvează în `p29_out/`.
 
-## Rezultate pe datele demo
+## Rezultate pe Kyoto 2006+ (antrenare 2007, test 2008–2015, ferestre trimestriale)
 
-| Strategie | AUT(F1) | F1 mediu | F1 minim | Reantrenări |
+| Regulă de reantrenare | Reantrenări | AUT(F1) | F1 minim | AUT câștigat / reantrenare |
 |---|---|---|---|---|
-| Model static | 0.672 | 0.671 | 0.256 | 0 |
-| Reantrenare la drift | 0.937 | 0.939 | 0.828 | 7 |
-| Reantrenare periodică | 0.946 | 0.947 | 0.903 | 15 |
+| static | 0 | 0.952 | 0.742 | – |
+| ks | 6 | 0.973 | 0.580 | 0.0035 |
+| adwin | 1 | 0.968 | 0.742 | 0.0160 |
+| **ks_and_adwin** | **1** | **0.968** | **0.742** | **0.0160** |
+| ks_or_adwin | 6 | 0.973 | 0.580 | 0.0035 |
+| periodic | 32 | 0.987 | 0.899 | 0.0011 |
+
+- Modelul static rămâne la F1 ≈ 0.98 până în 2013, apoi scade la 0.74 în 2013Q3 (recall 0.59) și revine abia în 2015.
+- Regula **KS + ADWIN** reantrenează o singură dată, după driftul din 2013, și readuce F1 la ≈ 1.0 din 2014Q1;
+  câștigul de AUT pe reantrenare e de ~15 ori mai mare decât la reantrenarea periodică.
+- Reantrenarea declanșată doar de KS (fără etichete) reacționează și la schimbări în date care nu afectează modelul
+  și într-un caz degradează performanța (F1 minim 0.58).
+- Limitare: ADWIN pe rata zilnică a erorilor detectează driftul cu aproximativ un trimestru întârziere.
+
+Figurile sunt în `figuri_kyoto/`.
 
 ## Comparația cu proiectele similare
 
@@ -90,5 +104,5 @@ P29_Deriva_datelor_IDS.ipynb   notebook-ul principal (Colab + Jupyter local)
 requirements.txt               dependențe
 setup_ubuntu_tools.sh          instalare pe mașina ubuntu-tools
 marker.py                      markerul de identificare cerut în barem (rulează pe gazdă)
-figuri_demo/                   figurile generate în modul demo
+figuri_kyoto/                  figurile generate pe Kyoto 2006+ (2007–2015)
 ```
