@@ -32,7 +32,7 @@ Fără date descărcate, notebook-ul rulează în modul `demo` (date sintetice c
 ### Pe ubuntu-tools (laboratorul CSSVT)
 ```bash
 # NIC2 (NAT) conectat
-git clone <url-repository> ~/p29-drift-ids
+git clone https://github.com/draganalexandru04-cloud/p29-drift-ids.git ~/p29-drift-ids
 bash ~/p29-drift-ids/setup_ubuntu_tools.sh
 # copiază fișierele Kyoto în ~/p29/data, apoi deconectează NIC2
 source ~/csml-venv/bin/activate
