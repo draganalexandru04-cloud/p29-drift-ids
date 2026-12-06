@@ -34,7 +34,7 @@ Fără date descărcate, notebook-ul rulează în modul `demo` (date sintetice c
 # NIC2 (NAT) conectat
 git clone https://github.com/draganalexandru04-cloud/p29-drift-ids.git ~/p29-drift-ids
 bash ~/p29-drift-ids/setup_ubuntu_tools.sh
-# copiază fișierele Kyoto în ~/p29/data, apoi deconectează NIC2
+# notebook-ul descarcă arhivele Kyoto în ~/p29/data (NIC2 conectat), apoi deconectează NIC2
 source ~/csml-venv/bin/activate
 cd ~/p29-drift-ids && jupyter lab
 ```
@@ -42,15 +42,18 @@ cd ~/p29-drift-ids && jupyter lab
 
 ### În Google Colab
 1. Încarcă `P29_Deriva_datelor_IDS.ipynb` în Colab.
-2. Pune fișierele Kyoto în Drive, în `MyDrive/P29_kyoto/`.
-3. `MODE = "kyoto"`, apoi **Runtime → Run all** (se cere acces la Drive).
+2. **Runtime → Run all**. Cu `MODE = "kyoto"` și `DOWNLOAD = True` (implicit), notebook-ul descarcă singur
+   cele 12 arhive lunare pentru `KYOTO_YEAR = 2008` (~1 GB) de pe
+   `http://www.takakura.com/Kyoto_data/new_data201704/<an>/<an><luna>.zip`.
+3. Pentru un test rapid fără descărcare: `MODE = "demo"`.
 
 ### Parametri principali
 | Parametru | Implicit | Rol |
 |---|---|---|
 | `WINDOW` | `"M"` | fereastra de timp (lună / săptămână) |
 | `TRAIN_WINDOWS` | 3 | câte ferestre de la început sunt de antrenare |
-| `SAMPLE_PER_DAY` | 3000 | eșantion de conexiuni pe zi (memorie) |
+| `KYOTO_YEAR`, `KYOTO_MONTHS` | 2008, 1–12 | ce perioadă se descarcă |
+| `SAMPLE_PER_DAY` | 2000 | eșantion de conexiuni pe zi (memorie) |
 | `KS_ALPHA`, `KS_MIN_STAT`, `KS_FRACTION` | 0.01, 0.1, 0.3 | regula de drift KS |
 | `RETRAIN_LAST_K` | 2 | pe câte ferestre recente se reantrenează |
 
